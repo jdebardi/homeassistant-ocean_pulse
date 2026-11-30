@@ -161,3 +161,7 @@ npm run test:browser
 See the [release and maintainer guide](docs/releasing.md), [dashboard architecture](docs/ocean-control-centre.md), [testing guide](docs/ocean-control-centre-testing.md) and [AI contributor instructions](AGENTS.md). GitHub Actions validates, builds and packages the integration and standalone preview before publishing a new manifest version from main. Prerelease versions remain prereleases.
 
 Model and renderer assets are bundled locally. Preserve [NOTICE](NOTICE), [LICENSE](LICENSE) and the [asset licences and sources](custom_components/ocean_pulse/frontend/ASSET-NOTICES.md).
+
+## Model release review
+
+Before working on the dashboard, check [Model releases to review](docs/model-release-review.md). GitHub updates this list daily with newer model releases, their notes and review decisions. This tracks releases without automatically upgrading the bundled model.
