@@ -15,11 +15,12 @@ class HomeAssistantError(Exception):pass
 sys.modules['homeassistant.core'].callback=lambda f:f
 sys.modules['homeassistant.exceptions'].HomeAssistantError=HomeAssistantError
 sys.modules['homeassistant.helpers.config_validation'].entity_id=lambda v:v
+sys.modules['homeassistant.helpers.config_validation'].string=lambda v:v
 sys.modules['homeassistant.helpers.entity_registry'].async_get=Mock()
 sys.modules['homeassistant.helpers.event'].async_call_later=Mock()
 sys.modules['homeassistant.helpers.event'].async_track_time_interval=Mock()
 sys.modules['homeassistant.helpers.service'].async_register_admin_service=Mock()
-sys.modules['voluptuous']=types.SimpleNamespace(Schema=lambda v:v,Required=lambda v:v)
+sys.modules['voluptuous']=types.SimpleNamespace(Schema=lambda v:v,Required=lambda v:v,Optional=lambda v:v)
 spec=importlib.util.spec_from_file_location(PACKAGE+'.command_refresh',ROOT/'custom_components/ocean_control_centre/command_refresh.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 
 class RefreshTests(unittest.IsolatedAsyncioTestCase):
@@ -58,8 +59,33 @@ class RefreshTests(unittest.IsolatedAsyncioTestCase):
             await handler(types.SimpleNamespace(data={'entity_id':'button.synthetic'}));self.assertEqual(len(self.intervals),1)
             row.platform='other'
             with self.assertRaises(HomeAssistantError):await handler(types.SimpleNamespace(data={'entity_id':'button.synthetic'}))
-    async def test_native_burst_support_is_used_without_a_second_scheduler(self):
+    async def test_native_burst_support_keeps_a_guard_without_duplicate_requests(self):
         self.coordinator.async_begin_command_polling=Mock();row=types.SimpleNamespace(entity_id='switch.synthetic',platform='ocean_pulse',config_entry_id='paired')
         with patch.object(module.er,'async_get',return_value=types.SimpleNamespace(async_get=lambda _:row)),patch.object(module,'async_register_admin_service') as register:
             await module.async_register_command_refresh(self.hass);await register.call_args.args[3](types.SimpleNamespace(data={'entity_id':'switch.synthetic'}))
-        self.coordinator.async_begin_command_polling.assert_called_once();self.assertEqual(self.intervals,[])
+        self.coordinator.async_begin_command_polling.assert_called_once();self.assertEqual(len(self.intervals),1)
+
+    async def test_native_fast_interval_skips_duplicate_requests_then_falls_back(self):
+        self.window.start()
+        self.coordinator.update_interval=timedelta(seconds=10)
+        await self.window.tick(None)
+        self.coordinator.async_request_refresh.assert_not_awaited()
+        self.coordinator.update_interval=timedelta(seconds=60)
+        await self.window.tick(None)
+        self.coordinator.async_request_refresh.assert_awaited_once()
+
+    async def test_reported_feedback_is_scoped_correlated_and_cleaned_up(self):
+        self.hass.bus=types.SimpleNamespace(async_fire=Mock())
+        remove=Mock();self.coordinator.async_add_listener=Mock(return_value=remove)
+        self.coordinator.last_update_success=True
+        self.coordinator.data={'SEAT_HEAT_DRIVER':1,'STEERING_WHEEL_HEAT':0,'unrelated_private_field':'do not expose'}
+        window=module.RefreshWindow(self.hass,self.coordinator,'device-a')
+        window.start('request-a');window.feedback()
+        event,data=self.hass.bus.async_fire.call_args.args
+        self.assertEqual(event,'ocean_dash_dev_command_feedback')
+        self.assertEqual(data['device_id'],'device-a');self.assertEqual(data['request_ids'],['request-a'])
+        self.assertEqual(data['values']['SEAT_HEAT_DRIVER'],'High')
+        self.assertEqual(data['values']['STEERING_WHEEL_HEAT'],'off')
+        self.assertNotIn('unrelated_private_field',data['values'])
+        self.hass.bus.async_fire.reset_mock();self.coordinator.last_update_success=False;window.feedback();self.hass.bus.async_fire.assert_not_called()
+        window.cancel();remove.assert_called_once();self.assertEqual(window.requests,set())

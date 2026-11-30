@@ -8,7 +8,7 @@ The development card and editor have distinct custom-element names (`ocean-contr
 
 1. Keep your production Ocean Pulse installation installed and paired.
 2. Add `https://github.com/jdebardi/homeassistant-ocean_pulse` as a custom **Integration** repository in HACS/Marketplace, or use its existing development repository entry.
-3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.2.6b14**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
+3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.5.0b1**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
 4. Install/update and restart Home Assistant. If this is a new development setup, add **Ocean Dash Dev** under **Settings → Devices & services → Add integration** and confirm its empty form.
 5. Refresh the browser and open **ocean-dash-dev** in the sidebar. The live development card is preinstalled. Choose the existing vehicle, adjust appearance/driving position and use the cog to edit settings.
 
@@ -20,13 +20,13 @@ Prompts are on by default. The approval popup offers **Don’t show this again**
 
 ## Faster command feedback
 
-After a vehicle command is submitted, the development card asks its admin-only `ocean_control_centre.command_refresh` service for 10-second HA refreshes for 120 seconds. It uses the existing production coordinator. If production already supports command polling, that native mechanism is used. Otherwise, a bounded refresh window requests the same coordinator's normal refresh method, with one schedule per vehicle, no overlapping refresh requests and automatic cleanup on expiry/unload. Further commands extend the window. Disabled production polling is respected.
+After a vehicle command is submitted, the development card asks its admin-only `ocean_control_centre.command_refresh` service for 10-second HA refreshes for 120 seconds. It uses the existing production coordinator. If production already supports command polling, that native mechanism is used. A bounded fallback guard requests the same coordinator's normal refresh method, with one schedule per vehicle, no overlapping refresh requests and automatic cleanup on expiry/unload. Further commands extend the window. Disabled production polling is respected.
 
-Lock and boot confirmation wait up to 150 seconds. A service submission still does not prove the car changed state, and the car's own cloud-check cadence is unchanged. A refresh-service error is reported separately and never retries a vehicle command. Using the development refresh service requires an HA administrator account.
+All command controls spin and wait up to 150 seconds for reported feedback. A temporary event bridge reads only seat/wheel values from the existing coordinator, so production v1.4.0 optimistic select/switch values do not prematurely confirm commands. The bounded refresh guard skips requests while native 10-second polling is active. A service submission still does not prove the car changed state, and the car's own cloud-check cadence is unchanged. A refresh-service error is reported separately and never retries a vehicle command. Using the development refresh service requires an HA administrator account.
 
 ## Development and release maintenance
 
-`main` tracks the current integrated production code plus the command-polling change. This branch is the retained parallel-install package. Carry frontend fixes into this branch while preserving its separate resource, integration and custom-element identities. Do not merge the development wrapper into the upstream production integration.
+`main` tracks the integrated production package. The current dashboard changes are also maintained on `feature/comfort-controls-trip-memory`. This branch is the retained parallel-install package. Carry frontend fixes into this branch while preserving its separate resource, integration and custom-element identities. Do not merge the development wrapper into the upstream production integration.
 
 The Actions workflow validates HACS/Hassfest, tests and browser behaviour, then publishes explicitly requested `[prerelease]` commits on this branch. Bump the development manifest version for a new test release; do not move existing tags. Packages contain the wrapper only, never the production backend or pairing data.
 
@@ -40,3 +40,7 @@ npm run test:browser
 ```
 
 The preview is synthetic and cannot send real commands. Preserve [NOTICE](NOTICE), [LICENSE](LICENSE) and bundled model/renderer licences.
+
+## v1.5.0b1 test scope
+
+Includes remembered Climate Duration, all four seat heat controls (Off → High → Medium → Low → Off), grouped climate/heating and vehicle access controls, consistent pending feedback, live defrost alignment, and model v3.1.0 with seven window animation bindings ready for future status entities. It contains only the independent dashboard wrapper. Production sensors and pairing are untouched; the sensor-level trip restoration fix requires an update to the production integration and is not part of this parallel dashboard package.

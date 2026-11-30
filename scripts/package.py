@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 component = root / "custom_components/ocean_control_centre"
 assert json.loads((component / "manifest.json").read_text())["domain"] == "ocean_control_centre"
 assert not (root / "custom_components/ocean_pulse").exists()
-assert hashlib.sha256((component / "frontend/ocean-lite.glb").read_bytes()).hexdigest() == "68a822f059c94b247a570d5820518b498074f413c2438066cba19a65880d8639"
+assert hashlib.sha256((component / "frontend/ocean-lite.glb").read_bytes()).hexdigest() == "99a22290fe9f388a4b93ed7f2930d18252cd1b56baad94fe4f191950151e619e"
 out = root / "dist"
 out.mkdir(exist_ok=True)
 archive_path = out / "ocean-control-centre.zip"

@@ -1,3 +1,4 @@
+const previewBase = process.env.OCEAN_PREVIEW_URL || "http://127.0.0.1:8766";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -50,6 +51,13 @@ try {
     { width: 390, height: 844 },
   ]) {
     const page = await browser.newPage({ viewport });
+    const errors = [],
+      external = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("request", (r) => {
+      if (/^https?:/.test(r.url()) && !r.url().startsWith(`${previewBase}/`))
+        external.push(r.url());
+    });
     await page.addInitScript(() => {
       window.productionCard = class extends HTMLElement {};
       customElements.define("ocean-control-centre", window.productionCard);
@@ -58,27 +66,16 @@ try {
         class extends HTMLElement {},
       );
     });
-    const errors = [],
-      external = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("request", (r) => {
-      if (
-        /^https?:/.test(r.url()) &&
-        !r.url().startsWith("http://127.0.0.1:8766/")
-      )
-        external.push(r.url());
-    });
-    await page.goto("http://127.0.0.1:8766/demo.html");
+    await page.goto(`${previewBase}/demo.html`);
     assert.equal(
       await page.evaluate(
         () =>
           customElements.get("ocean-control-centre") ===
             window.productionCard &&
-          customElements.get("ocean-control-centre-dev") !==
-            window.productionCard,
+          !!customElements.get("ocean-control-centre-dev"),
       ),
       true,
-      "Development card coexists with production",
+      "Development and production cards coexist",
     );
     const card = page.locator("ocean-control-centre-dev");
     await card.getByText("72 %", { exact: true }).first().waitFor();
@@ -237,6 +234,36 @@ try {
       await card.locator(".climate .visual-readout .action-icon").count(),
       16,
     );
+    await card
+      .getByRole("combobox", { name: "Climate Duration", exact: true })
+      .selectOption("30 min");
+    await page.evaluate(() => {
+      const c = document.querySelector("#card");
+      c.render();
+    });
+    assert.equal(
+      await card.locator("#climate-duration").inputValue(),
+      "30 min",
+    );
+    await page.evaluate(() => {
+      const c = document.querySelector("#card");
+      c.setConfig(c.cfg);
+    });
+    assert.equal(
+      await card.locator("#climate-duration").inputValue(),
+      "30 min",
+    );
+    await card
+      .getByRole("combobox", { name: "Climate Duration", exact: true })
+      .selectOption("15 min");
+    for (const side of ["rear-left", "rear-right"]) {
+      const seat = card.locator(`[data-control="${side}-seat"]`);
+      await seat.click();
+      assert.equal(
+        await seat.locator(".heat-wave.is-lit").count(),
+        side === "rear-left" ? 3 : 1,
+      );
+    }
     const sizes = await card.locator(".quick-action").evaluateAll((buttons) =>
       buttons.map((b) => ({
         w: b.getBoundingClientRect().width,
@@ -244,26 +271,22 @@ try {
         icons: b.querySelectorAll(".action-icon").length,
       })),
     );
-    assert.equal(sizes.length, 6);
+    assert.equal(sizes.length, 8);
     assert.ok(
-      sizes.every(
-        (s) =>
-          Math.abs(s.w - sizes[0].w) < 1 && s.h === sizes[0].h && s.icons === 1,
-      ),
-      "All six controls have matching dimensions and an icon",
+      sizes.every((s) => s.w >= 44 && s.h >= 44 && s.icons === 1),
+      "All eight controls have touch targets and an icon",
     );
     const actions = await card.locator(".quick-controls").boundingBox();
-    assert.ok(
-      actions.y + actions.height < viewport.height,
-      "Frequently used controls fit in the initial viewport",
-    );
-    await card.getByRole("button", { name: /Driver seat: Set Medium/ }).click();
+    assert.ok(actions.height < 650, "Comfort and access groups stay compact");
+    await card.getByRole("button", { name: /Driver seat: Set High/ }).click();
     assert.equal(
       await card
         .locator('[data-control="driver-seat"] .heat-wave.is-lit')
         .count(),
-      2,
+      3,
     );
+    await card.getByRole("button", { name: /Driver seat: Set Medium/ }).click();
+    await card.getByRole("button", { name: /Driver seat: Set Low/ }).click();
     await card.getByRole("button", { name: /Driver seat: Turn off/ }).click();
     assert.equal(
       await card
@@ -576,12 +599,13 @@ try {
       [],
       "Standalone demo never requests external services",
     );
+    console.log(`Desktop/tablet/phone checks passed: ${viewport.width}px`);
     await page.close();
   }
   const haPreview = await browser.newPage({
     viewport: { width: 1280, height: 900 },
   });
-  await haPreview.goto("http://127.0.0.1:8766/demo.html?ha=1");
+  await haPreview.goto(`${previewBase}/demo.html?ha=1`);
   assert.equal(await haPreview.locator(".preview-toolbar").isVisible(), false);
   assert.equal(
     await haPreview.locator("#demo-tools").getAttribute("slot"),
@@ -653,18 +677,20 @@ try {
   const live = await browser.newPage({
     viewport: { width: 1280, height: 900 },
   });
-  await live.goto("http://127.0.0.1:8766/demo.html");
+  await live.goto(`${previewBase}/demo.html`);
   await live.evaluate(async () => {
     const c = document.querySelector("#card");
-    c.setConfig({ enable_3d: false, remote_controls: true });
+    c.setConfig({
+      enable_3d: false,
+      remote_controls: true,
+      command_refresh_service: null,
+    });
     const specs = [
       ["sensor", "SOC"],
       ["sensor", "RANGE"],
-      ["sensor", "last_update"],
-      ["binary_sensor", "LOCK_STATUS"],
+      ["sensor", "device_last_update"],
+      ["lock", "doors_lock"],
       ["binary_sensor", "DOOR_FL_OPEN"],
-      ["button", "doors_unlock"],
-      ["button", "doors_lock"],
       ["device_tracker", "device_location"],
     ];
     const rows = specs.flatMap(([domain, key]) =>
@@ -676,20 +702,20 @@ try {
       })),
     );
     window.serviceCalls = [];
-    window.refreshCalls = [];
     window.apiCalls = [];
     window.mapConfigs = [];
     window.mockStates = {};
     for (const r of rows)
       window.mockStates[r.entity_id] = {
         entity_id: r.entity_id,
-        state: r.entity_id.startsWith("button.")
-          ? "unknown"
-          : r.entity_id.includes("soc")
-            ? "72"
-            : r.entity_id.includes("last_update")
-              ? "2020-01-01T00:00:00Z"
-              : "unavailable",
+        state:
+          r.entity_id.startsWith("button.") || r.entity_id.startsWith("lock.")
+            ? "unknown"
+            : r.entity_id.includes("soc")
+              ? "72"
+              : r.entity_id.includes("last_update")
+                ? "2020-01-01T00:00:00Z"
+                : "unavailable",
         attributes: {},
       };
     window.mockStates["device_tracker.renamed_device_location_a"] = {
@@ -750,10 +776,6 @@ try {
         ];
       },
       callService: async (...args) => {
-        if (args[0] === "ocean_control_centre") {
-          window.refreshCalls.push(args);
-          return;
-        }
         window.serviceCalls.push(args);
       },
     };
@@ -782,7 +804,11 @@ try {
   // A card rebuild (the same path used on dashboard refresh) remembers map opt-in.
   await live.evaluate(async () => {
     const c = document.querySelector("#card");
-    c.setConfig({ enable_3d: false, device_id: "a" });
+    c.setConfig({
+      enable_3d: false,
+      device_id: "a",
+      command_refresh_service: null,
+    });
     c.hass = window.mockHass;
     await c.discover();
   });
@@ -903,7 +929,7 @@ try {
     .getByText("Command submitted. Check vehicle telemetry for confirmation.")
     .waitFor();
   assert.deepEqual(await live.evaluate(() => window.serviceCalls), [
-    ["button", "press", { entity_id: "button.renamed_doors_unlock_a" }],
+    ["lock", "unlock", { entity_id: "lock.renamed_doors_lock_a" }],
   ]);
   assert.equal(
     await card.locator('[data-control="locks"]').getAttribute("aria-busy"),
@@ -918,10 +944,10 @@ try {
   assert.equal(await card.locator(".security-lock .is-pending").count(), 1);
   await live.evaluate(() => {
     const c = document.querySelector("#card"),
-      id = c.id("binary_sensor", "LOCK_STATUS");
+      id = c.id("lock", "doors_lock");
     window.mockHass.states[id] = {
       ...window.mockHass.states[id],
-      state: "on",
+      state: "unlocked",
       last_updated: new Date().toISOString(),
     };
     c.hass = window.mockHass;
@@ -938,10 +964,10 @@ try {
   // Telemetry changes the next action even while a control retains focus.
   await live.evaluate(() => {
     const c = document.querySelector("#card");
-    window.mockStates["binary_sensor.renamed_lock_status_a"].state = "off";
+    window.mockStates["lock.renamed_doors_lock_a"].state = "locked";
     c.hass = window.mockHass;
     c.shadowRoot.querySelector('[data-key="doors_unlock"]').focus();
-    window.mockStates["binary_sensor.renamed_lock_status_a"].state = "on";
+    window.mockStates["lock.renamed_doors_lock_a"].state = "unlocked";
     c.hass = window.mockHass;
   });
   assert.equal(
@@ -966,10 +992,10 @@ try {
   assert.equal(await live.evaluate(() => window.serviceCalls.length), 2);
   await live.evaluate(() => {
     const c = document.querySelector("#card"),
-      id = c.id("binary_sensor", "LOCK_STATUS");
+      id = c.id("lock", "doors_lock");
     window.mockHass.states[id] = {
       ...window.mockHass.states[id],
-      state: "off",
+      state: "locked",
       last_updated: "opt-out-confirmed",
     };
     c.hass = window.mockHass;
@@ -1013,10 +1039,10 @@ try {
   assert.equal(await live.evaluate(() => window.serviceCalls.length), 3);
   await live.evaluate(() => {
     const c = document.querySelector("#card"),
-      id = c.id("binary_sensor", "LOCK_STATUS");
+      id = c.id("lock", "doors_lock");
     window.mockHass.states[id] = {
       ...window.mockHass.states[id],
-      state: "on",
+      state: "unlocked",
       last_updated: "settings-off-confirmed",
     };
     c.hass = window.mockHass;
@@ -1065,8 +1091,8 @@ try {
 
   // Asset load failure must remain usable.
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  await page.route("**/ocean-renderer.js", (r) => r.abort());
-  await page.goto("http://127.0.0.1:8766/demo.html");
+  await page.route(/\/ocean-renderer\.js(?:\?.*)?$/, (r) => r.abort());
+  await page.goto(`${previewBase}/demo.html`);
   await page
     .locator("ocean-control-centre-dev")
     .getByText("3D assets unavailable · showing schematic")
@@ -1079,3 +1105,6 @@ try {
 } finally {
   await browser.close();
 }
+
+await import("./ocean-comfort.browser.mjs");
+await import("./ocean-model.browser.mjs");

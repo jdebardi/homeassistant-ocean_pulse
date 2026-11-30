@@ -4,7 +4,7 @@ command_refresh:
   fields:
     entity_id:
       name: Command entity
-      description: Existing Ocean Pulse button or switch whose command was submitted.
+      description: Existing Ocean Pulse command entity whose command was submitted.
       required: true
       selector:
         entity:
@@ -13,3 +13,11 @@ command_refresh:
               domain:
                 - button
                 - switch
+                - lock
+                - select
+
+    request_id:
+      name: Feedback correlation
+      description: Optional development-card token tying feedback to the submitted command.
+      selector:
+        text:
