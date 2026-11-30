@@ -8,15 +8,19 @@ The development card and editor have distinct custom-element names (`ocean-contr
 
 1. Keep your production Ocean Pulse installation installed and paired.
 2. Add `https://github.com/jdebardi/homeassistant-ocean_pulse` as a custom **Integration** repository in HACS/Marketplace, or use its existing development repository entry.
-3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.2.6b13**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
+3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.2.6b14**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
 4. Install/update and restart Home Assistant. If this is a new development setup, add **Ocean Dash Dev** under **Settings → Devices & services → Add integration** and confirm its empty form.
 5. Refresh the browser and open **ocean-dash-dev** in the sidebar. The live development card is preinstalled. Choose the existing vehicle, adjust appearance/driving position and use the cog to edit settings.
 
 The new dashboard uses its own ownership marker and never adopts an existing Ocean production dashboard. A previous development dashboard is preserved; remove that old dashboard manually if it is no longer needed. If the dev URL is occupied, a free suffix is used rather than overwriting another dashboard.
 
+## Command confirmation
+
+Prompts are on by default. The approval popup offers **Don’t show this again**, remembered for this card/browser when you select **Send command**. Cancel or Escape sends nothing and does not save an opt-out. Use **Confirm vehicle commands** in the card settings to suppress or restore prompts. The development preference is separate from the production card. Changes of vehicle/configuration cancel a pending approval; telemetry updates preserve the open dialog.
+
 ## Faster command feedback
 
-After one confirmed vehicle command, the development card asks its admin-only `ocean_control_centre.command_refresh` service for 10-second HA refreshes for 120 seconds. It uses the existing production coordinator. If production already supports command polling, that native mechanism is used. Otherwise, a bounded refresh window requests the same coordinator's normal refresh method, with one schedule per vehicle, no overlapping refresh requests and automatic cleanup on expiry/unload. Further commands extend the window. Disabled production polling is respected.
+After a vehicle command is submitted, the development card asks its admin-only `ocean_control_centre.command_refresh` service for 10-second HA refreshes for 120 seconds. It uses the existing production coordinator. If production already supports command polling, that native mechanism is used. Otherwise, a bounded refresh window requests the same coordinator's normal refresh method, with one schedule per vehicle, no overlapping refresh requests and automatic cleanup on expiry/unload. Further commands extend the window. Disabled production polling is respected.
 
 Lock and boot confirmation wait up to 150 seconds. A service submission still does not prove the car changed state, and the car's own cloud-check cadence is unchanged. A refresh-service error is reported separately and never retries a vehicle command. Using the development refresh service requires an HA administrator account.
 
