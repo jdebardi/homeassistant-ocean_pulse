@@ -45,7 +45,7 @@ jobs:
           path: test-results/
   publish-test-release:
     needs: [validate-hacs, validate-hassfest, test-and-package]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test/ocean-control-centre-isolated' && contains(github.event.head_commit.message, '[prerelease]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev/ocean-dash-dev' && contains(github.event.head_commit.message, '[prerelease]')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -55,14 +55,14 @@ jobs:
         with:
           name: ocean-control-centre-independent
           path: dist
-      - name: Publish isolated b11 dashboard package
+      - name: Publish Ocean Dash Dev package
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(python3 -c 'import json; print(json.load(open("custom_components/ocean_control_centre/manifest.json"))["version"])')
-          test "$version" = '1.2.6b11'
+          test -n "$version"
           test ! -d custom_components/ocean_pulse
           gh release create "v$version" --target "$GITHUB_SHA" \
-            --title "Ocean Control Centre v$version — separate test install" \
+            --title "Ocean Dash Dev v$version — parallel test install" \
             --prerelease --latest=false --notes-file README.md \
             dist/ocean-control-centre.zip dist/SHA256SUMS

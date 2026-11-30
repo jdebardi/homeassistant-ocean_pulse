@@ -1,0 +1,15 @@
+command_refresh:
+  name: Temporarily refresh command status
+  description: Poll the existing paired Ocean Pulse coordinator every ten seconds for two minutes. Admin only. Does not send a vehicle command.
+  fields:
+    entity_id:
+      name: Command entity
+      description: Existing Ocean Pulse button or switch whose command was submitted.
+      required: true
+      selector:
+        entity:
+          filter:
+            - integration: ocean_pulse
+              domain:
+                - button
+                - switch

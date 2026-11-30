@@ -548,10 +548,10 @@ test("lock feedback starts before service response and waits for new target tele
   c.beginLockRequest("doors_lock");
   assert.deepEqual(flashes, [2, 1]);
   const timer = scheduled.at(-1);
-  assert.equal(timer.delay, 60000);
+  assert.equal(timer.delay, 150000);
   timer.fn();
   assert.equal(c.lockPending, null);
-  assert.match(c.notice, /60 seconds/);
+  assert.match(c.notice, /150 seconds/);
   assert.equal(raw, "on", "Timeout does not invent a locked state");
 });
 test("failed and cancelled lock requests do not leave pending indicators", async () => {
@@ -618,10 +618,10 @@ test("boot requests wait for fresh target state, time out and handle unknown sta
   c.beginBootRequest("trunk_activate");
   assert.equal(c.bootPending.expected, 0);
   const timer = scheduled.at(-1);
-  assert.equal(timer.delay, 60000);
+  assert.equal(timer.delay, 150000);
   timer.fn();
   assert.equal(c.bootPending, null);
-  assert.match(c.notice, /60 seconds/);
+  assert.match(c.notice, /150 seconds/);
   assert.equal(raw, "on");
   raw = "unknown";
   stamp = "unknown";
@@ -685,4 +685,42 @@ test("climate summary shows reported On/Off and links to Climate", () => {
       ),
     );
   }
+});
+
+test("dev helper follows one successful command and helper failure never repeats it", async () => {
+  const c = commandCard();
+  c.cfg.command_refresh_service = "ocean_control_centre.command_refresh";
+  const calls = [];
+  sandbox.window.confirm = () => true;
+  c._hass.callService = async (...args) => {
+    calls.push(args);
+    if (args[0] === "ocean_control_centre")
+      throw Error("synthetic helper failure");
+  };
+  await OceanControlCentre.prototype.command.call(
+    c,
+    "button",
+    "doors_unlock",
+    "Unlock",
+    "press",
+  );
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][0], "button");
+  assert.equal(calls[1][0], "ocean_control_centre");
+  assert.match(c.notice, /Command submitted/);
+  assert.match(c.notice, /Faster refresh unavailable/);
+  assert.doesNotMatch(c.notice, /Command failed/);
+  calls.length = 0;
+  c._hass.callService = async (...args) => {
+    calls.push(args);
+    throw Error("command rejected");
+  };
+  await OceanControlCentre.prototype.command.call(
+    c,
+    "button",
+    "doors_unlock",
+    "Unlock",
+    "press",
+  );
+  assert.equal(calls.length, 1);
 });

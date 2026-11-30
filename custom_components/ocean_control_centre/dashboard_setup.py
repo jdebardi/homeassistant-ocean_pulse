@@ -15,9 +15,9 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 _LOCK = f"{DOMAIN}_dashboard_lock"
-DASHBOARD_ID = "dashboard_id"
-DASHBOARD_PATH = "dashboard_path"
-BASE_PATH = "ocean-control-centre"
+DASHBOARD_ID = "dev_dashboard_id"
+DASHBOARD_PATH = "dev_dashboard_path"
+BASE_PATH = "ocean-dash-dev"
 
 
 def _field(data: Any, key: str) -> Any:
@@ -46,11 +46,11 @@ def _live_collection(hass: HomeAssistant) -> Any:
 def default_dashboard() -> dict[str, Any]:
     """A ready-to-use full-width card; real actions require confirmation."""
     return {
-        "title": "Ocean",
+        "title": "ocean-dash-dev",
         "views": [{
-            "title": "Ocean", "path": "vehicle", "type": "panel",
+            "title": "ocean-dash-dev", "path": "vehicle", "type": "panel",
             "cards": [{
-                "type": "custom:ocean-control-centre", "demo": False,
+                "type": "custom:ocean-control-centre-dev", "demo": False,
                 "remote_controls": True, "enable_3d": True,
             }],
         }],
@@ -89,7 +89,7 @@ async def async_ensure_dashboard(hass: HomeAssistant, entry: ConfigEntry) -> str
                 _LOGGER.warning("No unused address available for an Ocean dashboard")
                 return None
             item = await collection.async_create_item({
-                "url_path": path, "title": "Ocean", "icon": "mdi:car-electric",
+                "url_path": path, "title": "ocean-dash-dev", "icon": "mdi:car-electric",
                 "show_in_sidebar": True, "require_admin": False, "mode": "storage",
             })
             # Record only our entry's own new dashboard identity before saving its

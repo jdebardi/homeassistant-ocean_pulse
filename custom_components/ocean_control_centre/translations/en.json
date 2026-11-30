@@ -1,15 +1,15 @@
 {
-  "title": "Ocean Control Centre",
+  "title": "Ocean Dash Dev",
   "config": {
     "step": {
       "user": {
-        "title": "Set up Ocean Control Centre",
-        "description": "Create an Ocean dashboard in the sidebar with the vehicle card already installed. Your existing Ocean Pulse installation and car pairing stay unchanged. No new pairing or cloud login is required. Existing dashboards and edits are preserved.",
+        "title": "Set up Ocean Dash Dev",
+        "description": "Create an ocean-dash-dev dashboard in the sidebar with the vehicle card already installed. Your existing Ocean Pulse installation and car pairing stay unchanged. No new pairing or cloud login is required. Existing dashboards and edits are preserved.",
         "data": {}
       }
     },
     "abort": {
-      "single_instance_allowed": "Ocean Control Centre is already set up."
+      "single_instance_allowed": "Ocean Dash Dev is already set up."
     }
   }
 }

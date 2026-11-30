@@ -1,6 +1,6 @@
 {
   "domain": "ocean_control_centre",
-  "name": "Ocean Control Centre",
+  "name": "Ocean Dash Dev",
   "after_dependencies": [
     "ocean_pulse"
   ],
@@ -17,5 +17,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/jdebardi/homeassistant-ocean_pulse/issues",
   "requirements": [],
-  "version": "1.2.6b11"
+  "version": "1.2.6b13"
 }

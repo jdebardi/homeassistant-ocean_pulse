@@ -50,6 +50,14 @@ try {
     { width: 390, height: 844 },
   ]) {
     const page = await browser.newPage({ viewport });
+    await page.addInitScript(() => {
+      window.productionCard = class extends HTMLElement {};
+      customElements.define("ocean-control-centre", window.productionCard);
+      customElements.define(
+        "ocean-control-centre-editor",
+        class extends HTMLElement {},
+      );
+    });
     const errors = [],
       external = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -61,7 +69,18 @@ try {
         external.push(r.url());
     });
     await page.goto("http://127.0.0.1:8766/demo.html");
-    const card = page.locator("ocean-control-centre");
+    assert.equal(
+      await page.evaluate(
+        () =>
+          customElements.get("ocean-control-centre") ===
+            window.productionCard &&
+          customElements.get("ocean-control-centre-dev") !==
+            window.productionCard,
+      ),
+      true,
+      "Development card coexists with the loaded production card",
+    );
+    const card = page.locator("ocean-control-centre-dev");
     await card.getByText("72 %", { exact: true }).first().waitFor();
     await page.waitForFunction(
       () => {
@@ -444,7 +463,7 @@ try {
     );
     await page.evaluate(() => {
       const c = document.querySelector("#card"),
-        editor = document.createElement("ocean-control-centre-editor");
+        editor = document.createElement("ocean-control-centre-dev-editor");
       editor.id = "order-editor";
       document.body.append(editor);
       editor.setConfig(c.cfg);
@@ -572,7 +591,7 @@ try {
     .getByRole("button", { name: "Card settings", exact: true })
     .click();
   await haPreview
-    .locator("ocean-control-centre-editor")
+    .locator("ocean-control-centre-dev-editor")
     .getByRole("button", { name: "Move location up", exact: true })
     .waitFor();
   assert.equal(
@@ -584,7 +603,7 @@ try {
   await haPreview
     .getByRole("button", { name: "Close card settings", exact: true })
     .click();
-  const previewCard = haPreview.locator("ocean-control-centre");
+  const previewCard = haPreview.locator("ocean-control-centre-dev");
   await previewCard
     .getByRole("button", { name: "Open boot", exact: true })
     .click();
@@ -657,6 +676,7 @@ try {
       })),
     );
     window.serviceCalls = [];
+    window.refreshCalls = [];
     window.apiCalls = [];
     window.mapConfigs = [];
     window.mockStates = {};
@@ -730,12 +750,16 @@ try {
         ];
       },
       callService: async (...args) => {
+        if (args[0] === "ocean_control_centre") {
+          window.refreshCalls.push(args);
+          return;
+        }
         window.serviceCalls.push(args);
       },
     };
     c.hass = window.mockHass;
   });
-  const card = live.locator("ocean-control-centre");
+  const card = live.locator("ocean-control-centre-dev");
   await card.locator("#vehicle").selectOption("a");
   await card.locator(".chart svg").waitFor();
   assert.equal(
@@ -924,11 +948,11 @@ try {
   await page.route("**/ocean-renderer.js", (r) => r.abort());
   await page.goto("http://127.0.0.1:8766/demo.html");
   await page
-    .locator("ocean-control-centre")
+    .locator("ocean-control-centre-dev")
     .getByText("3D assets unavailable · showing schematic")
     .waitFor();
   assert.equal(
-    await page.locator("ocean-control-centre .fallback svg").isVisible(),
+    await page.locator("ocean-control-centre-dev .fallback svg").isVisible(),
     true,
   );
   await page.close();

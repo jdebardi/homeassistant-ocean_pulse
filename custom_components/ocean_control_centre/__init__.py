@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.start import async_at_started
 
 from .const import DOMAIN
+from .command_refresh import async_register_command_refresh, async_unload_command_refresh
 from .frontend_registration import async_register_frontend, async_register_resource
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ async def _async_initialize_ui(hass: HomeAssistant, *, entry: ConfigEntry) -> No
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Serve local assets and schedule the ready-made dashboard after HA starts."""
     await async_register_frontend(hass)
+    await async_register_command_refresh(hass)
     callbacks = hass.data.setdefault(_CALLBACKS, {})
     key = getattr(entry, "entry_id", DOMAIN)
     if key not in callbacks:
@@ -38,6 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Cancel pending setup; retain dashboard edits and vehicle pairing."""
+    async_unload_command_refresh(hass)
     remove = hass.data.get(_CALLBACKS, {}).pop(getattr(entry, "entry_id", DOMAIN), None)
     if callable(remove):
         remove()

@@ -47,6 +47,7 @@ def load(name, path):
     spec.loader.exec_module(module)
     return module
 
+sys.modules[PACKAGE + ".command_refresh"] = types.SimpleNamespace(async_register_command_refresh=AsyncMock(), async_unload_command_refresh=Mock())
 init = load(PACKAGE, COMPONENT / "__init__.py")
 flow = load(PACKAGE + ".config_flow", COMPONENT / "config_flow.py")
 registration = sys.modules[PACKAGE + ".frontend_registration"]

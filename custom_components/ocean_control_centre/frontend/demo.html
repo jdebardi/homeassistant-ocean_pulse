@@ -152,16 +152,16 @@
         <div id="theme-setting"></div>
         <details>
           <summary>Vehicle configuration</summary>
-          <ocean-control-centre-editor
+          <ocean-control-centre-dev-editor
             id="editor"
-          ></ocean-control-centre-editor>
+          ></ocean-control-centre-dev-editor>
         </details>
         <details>
           <summary>Simulated vehicle telemetry</summary>
           <div id="simulation"></div>
         </details>
       </aside>
-      <ocean-control-centre id="card"></ocean-control-centre>
+      <ocean-control-centre-dev id="card"></ocean-control-centre-dev>
       <footer>
         <a href="./ASSET-NOTICES.md">Model attribution and licence notices</a>
       </footer>
@@ -193,7 +193,7 @@
           "HA CARD LAYOUT · SYNTHETIC DATA · NO VEHICLE CONNECTION";
       }
       const config = {
-        type: "custom:ocean-control-centre",
+        type: "custom:ocean-control-centre-dev",
         demo: true,
         demo_lock_delay: new URLSearchParams(location.search).has("ha")
           ? 1500

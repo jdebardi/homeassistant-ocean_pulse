@@ -86,14 +86,14 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         hass, entry, dashboards, collection = environment()
         original = deepcopy(dashboards[None].config)
         path = await module.async_ensure_dashboard(hass, entry)
-        self.assertEqual(path, "ocean-control-centre")
+        self.assertEqual(path, "ocean-dash-dev")
         self.assertIs(module._live_collection(hass), collection)
         self.assertEqual(collection.creates, 1)
         self.assertTrue(collection.items[0]["show_in_sidebar"])
-        self.assertEqual(entry.data["dashboard_id"], path)
+        self.assertEqual(entry.data["dev_dashboard_id"], path)
         view = dashboards[path].config["views"][0]
         self.assertEqual(view["type"], "panel")
-        self.assertEqual(view["cards"], [{"type": "custom:ocean-control-centre", "demo": False, "remote_controls": True, "enable_3d": True}])
+        self.assertEqual(view["cards"], [{"type": "custom:ocean-control-centre-dev", "demo": False, "remote_controls": True, "enable_3d": True}])
         self.assertEqual(dashboards[None].config, original)
         self.assertEqual(hass.data["ocean_pulse"], {"pairing": "synthetic-existing-pairing"})
 
@@ -101,8 +101,8 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         import asyncio
         hass, entry, dashboards, collection = environment(mapping=True)
         await asyncio.gather(module.async_ensure_dashboard(hass, entry), module.async_ensure_dashboard(hass, entry))
-        path = entry.data["dashboard_path"]
-        dashboards[path].config = {"views": [{"cards": [{"type": "custom:ocean-control-centre", "colour": "#ff0000", "device_id": "chosen-vehicle"}]}]}
+        path = entry.data["dev_dashboard_path"]
+        dashboards[path].config = {"views": [{"cards": [{"type": "custom:ocean-control-centre-dev", "colour": "#ff0000", "device_id": "chosen-vehicle"}]}]}
         edited = deepcopy(dashboards[path].config)
         await module.async_ensure_dashboard(hass, entry)
         self.assertEqual(collection.creates, 1)
@@ -111,16 +111,16 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_existing_dashboard_or_other_panel_uses_a_free_address(self):
         hass, entry, dashboards, collection = environment()
-        dashboards["ocean-control-centre"] = Dashboard({"views": []})
-        hass.panels.add("ocean-control-centre-2")
+        dashboards["ocean-dash-dev"] = Dashboard({"views": []})
+        hass.panels.add("ocean-dash-dev-2")
         path = await module.async_ensure_dashboard(hass, entry)
-        self.assertEqual(path, "ocean-control-centre-3")
-        self.assertEqual(dashboards["ocean-control-centre"].config, {"views": []})
-        self.assertEqual(dashboards["ocean-control-centre"].saves, 0)
+        self.assertEqual(path, "ocean-dash-dev-3")
+        self.assertEqual(dashboards["ocean-dash-dev"].config, {"views": []})
+        self.assertEqual(dashboards["ocean-dash-dev"].saves, 0)
 
     async def test_user_deleted_dashboard_is_not_recreated(self):
         hass, entry, dashboards, collection = environment()
-        entry.data = {"dashboard_id": "deleted-dashboard", "dashboard_path": "deleted-dashboard"}
+        entry.data = {"dev_dashboard_id": "deleted-dashboard", "dev_dashboard_path": "deleted-dashboard"}
         self.assertIsNone(await module.async_ensure_dashboard(hass, entry))
         self.assertEqual(collection.creates, 0)
 
@@ -134,11 +134,11 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_owned_interrupted_initial_save_can_be_completed(self):
         hass, entry, dashboards, collection = environment()
-        collection.items = [{"id": "owned", "url_path": "ocean-control-centre"}]
-        dashboards["ocean-control-centre"] = Dashboard()
-        entry.data = {"dashboard_id": "owned", "dashboard_path": "ocean-control-centre"}
+        collection.items = [{"id": "owned", "url_path": "ocean-dash-dev"}]
+        dashboards["ocean-dash-dev"] = Dashboard()
+        entry.data = {"dev_dashboard_id": "owned", "dev_dashboard_path": "ocean-dash-dev"}
         await module.async_ensure_dashboard(hass, entry)
-        self.assertEqual(dashboards["ocean-control-centre"].saves, 1)
+        self.assertEqual(dashboards["ocean-dash-dev"].saves, 1)
         self.assertEqual(collection.creates, 0)
 
     async def test_unreadable_existing_config_is_not_overwritten(self):

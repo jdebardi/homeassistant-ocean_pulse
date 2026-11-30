@@ -184,6 +184,7 @@ const defaults = {
   card_order: defaultCardOrder,
   demo: false,
   remote_controls: true,
+  command_refresh_service: "ocean_control_centre.command_refresh",
   enable_3d: true,
   steering: "rhd",
   colour: "#46515c",
@@ -434,7 +435,7 @@ class OceanControlCentre extends HTMLElement {
     return 8;
   }
   static getConfigElement() {
-    return document.createElement("ocean-control-centre-editor");
+    return document.createElement("ocean-control-centre-dev-editor");
   }
   static getStubConfig() {
     return { demo: false, remote_controls: true };
@@ -552,9 +553,9 @@ class OceanControlCentre extends HTMLElement {
       if (!this.lockPending) return;
       this.clearLockRequest();
       this.notice =
-        "No updated lock status received within 60 seconds. Check the vehicle status before retrying.";
+        "No updated lock status received within 150 seconds. Check the vehicle status before retrying.";
       this.render();
-    }, 60000);
+    }, 150000);
   }
   syncLockRequest() {
     if (!this.lockPending) return;
@@ -588,9 +589,9 @@ class OceanControlCentre extends HTMLElement {
       this.notice =
         "No updated " +
         bootName(this).toLowerCase() +
-        " status received within 60 seconds. Check the vehicle status before retrying.";
+        " status received within 150 seconds. Check the vehicle status before retrying.";
       this.render();
-    }, 60000);
+    }, 150000);
   }
   syncBootRequest() {
     if (!this.bootPending) return;
@@ -680,9 +681,24 @@ class OceanControlCentre extends HTMLElement {
     this.render();
     try {
       await this._hass.callService(domain, service, { entity_id: target });
+      let refreshUnavailable = false;
+      if (this.cfg.command_refresh_service) {
+        try {
+          const [helperDomain, helperService] =
+            this.cfg.command_refresh_service.split(".");
+          await this._hass.callService(helperDomain, helperService, {
+            entity_id: target,
+          });
+        } catch {
+          refreshUnavailable = true;
+        }
+      }
       if (generation !== this.generation || device !== this.device) return;
       this.notice =
-        "Command submitted. Check vehicle telemetry for confirmation.";
+        "Command submitted. Check vehicle telemetry for confirmation." +
+        (refreshUnavailable
+          ? " Faster refresh unavailable; check development service permissions."
+          : "");
     } catch (e) {
       if (generation !== this.generation || device !== this.device) return;
       if (key.startsWith("doors_")) this.clearLockRequest?.();
@@ -1124,7 +1140,7 @@ class OceanControlCentre extends HTMLElement {
         if (!value || typeof value !== "object") return;
         if (value === cardConfig) exact.push(path);
         if (
-          value.type === "custom:ocean-control-centre" &&
+          value.type === "custom:ocean-control-centre-dev" &&
           JSON.stringify(value) === JSON.stringify(this.rawConfig)
         )
           matches.push(path);
@@ -1736,13 +1752,13 @@ class OceanControlCentre extends HTMLElement {
       this.shadowRoot.getElementById(focusId)?.focus({ preventScroll: true });
   }
 }
-if (!customElements.get("ocean-control-centre"))
-  customElements.define("ocean-control-centre", OceanControlCentre);
+if (!customElements.get("ocean-control-centre-dev"))
+  customElements.define("ocean-control-centre-dev", OceanControlCentre);
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === "ocean-control-centre"))
+if (!window.customCards.some((c) => c.type === "ocean-control-centre-dev"))
   window.customCards.push({
-    type: "ocean-control-centre",
-    name: "Ocean Control Centre",
+    type: "ocean-control-centre-dev",
+    name: "Ocean Dash Dev",
     description: "Fisker Ocean vehicle dashboard",
   });
 
@@ -1926,8 +1942,8 @@ class OceanControlCentreEditor extends HTMLElement {
       );
   }
 }
-if (!customElements.get("ocean-control-centre-editor"))
+if (!customElements.get("ocean-control-centre-dev-editor"))
   customElements.define(
-    "ocean-control-centre-editor",
+    "ocean-control-centre-dev-editor",
     OceanControlCentreEditor,
   );
