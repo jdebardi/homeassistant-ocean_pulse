@@ -8,9 +8,9 @@ The development card and editor have distinct custom-element names (`ocean-contr
 
 1. Keep your production Ocean Pulse installation installed and paired.
 2. Add `https://github.com/jdebardi/homeassistant-ocean_pulse` as a custom **Integration** repository in HACS/Marketplace, or use its existing development repository entry.
-3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.5.1b1**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
+3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.5.1b2**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
 4. Install/update and restart Home Assistant. If this is a new development setup, add **Ocean Dash Dev** under **Settings → Devices & services → Add integration** and confirm its empty form.
-5. Refresh the browser and open **ocean-dash-dev** in the sidebar. The live development card is preinstalled. Choose the existing vehicle, adjust appearance/driving position and use the cog to edit settings.
+5. Reload the browser after restarting HA. The dev resource and stylesheet URLs are versioned to pick up upgrades. Open **ocean-dash-dev** in the sidebar. The live development card is preinstalled. Choose the existing vehicle, adjust appearance/driving position and use the cog to edit settings.
 
 The new dashboard uses its own ownership marker and never adopts an existing Ocean production dashboard. A previous development dashboard is preserved; remove that old dashboard manually if it is no longer needed. If the dev URL is occupied, a free suffix is used rather than overwriting another dashboard.
 
@@ -41,7 +41,7 @@ npm run test:browser
 
 The preview is synthetic and cannot send real commands. Preserve [NOTICE](NOTICE), [LICENSE](LICENSE) and bundled model/renderer licences.
 
-## v1.5.1b1 test scope
+## v1.5.1b2 test scope
 
 Use production **Ocean Pulse 1.5.0 or later** for the new climate controls. This dashboard wrapper uses the existing paired production entities; it does not install or update the production backend.
 
@@ -54,3 +54,5 @@ Use production **Ocean Pulse 1.5.0 or later** for the new climate controls. This
 - Bundled model v3.1.0 and the independent command-refresh guard are preserved, including refresh support for number entities.
 
 This package contains only the independent dashboard wrapper. Production sensors, pairing and credentials remain in the production integration. Its trip-restoration/authentication fix requires the production integration update; it is not shipped by this wrapper. The preview and automated validation use synthetic data; real HA/car acceptance is for your test install.
+
+UK installations use miles for road distances automatically while preserving metric climate readings. Set **Distance units** in the card settings to Automatic, Miles or Kilometres. Elsewhere Automatic follows HA’s distance units.

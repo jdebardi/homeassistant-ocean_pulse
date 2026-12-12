@@ -81,7 +81,8 @@ class IndependentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await instance.async_step_user({}))["reason"], "single_instance_allowed")
 
     async def test_resource_url_does_not_use_ocean_pulse_route(self):
-        self.assertEqual(registration.RESOURCE_URL, "/ocean_control_centre/ocean-control-centre.js")
+        self.assertEqual(registration.RESOURCE_PATH, "/ocean_control_centre/ocean-control-centre.js")
+        self.assertEqual(registration.RESOURCE_URL.split("?", 1)[0], registration.RESOURCE_PATH)
         manifest = json.loads((COMPONENT / "manifest.json").read_text())
         self.assertEqual(manifest["domain"], "ocean_control_centre")
         self.assertEqual(manifest["requirements"], [])
