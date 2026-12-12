@@ -68,6 +68,7 @@ try {
       );
     });
     await page.goto(`${previewBase}/demo.html`);
+    await page.waitForFunction(() => !!customElements.get("ocean-control-centre-dev"));
     assert.equal(
       await page.evaluate(
         () =>
