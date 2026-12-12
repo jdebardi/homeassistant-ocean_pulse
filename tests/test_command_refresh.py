@@ -89,3 +89,19 @@ class RefreshTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('unrelated_private_field',data['values'])
         self.hass.bus.async_fire.reset_mock();self.coordinator.last_update_success=False;window.feedback();self.hass.bus.async_fire.assert_not_called()
         window.cancel();remove.assert_called_once();self.assertEqual(window.requests,set())
+
+    async def test_temperature_number_refresh_uses_the_paired_coordinator_and_rejects_sensors(self):
+        self.coordinator.async_begin_command_polling = Mock()
+        row = types.SimpleNamespace(entity_id='number.synthetic_temperature', platform='ocean_pulse', config_entry_id='paired')
+        with patch.object(module.er, 'async_get', return_value=types.SimpleNamespace(async_get=lambda _: row)), patch.object(module, 'async_register_admin_service') as register:
+            await module.async_register_command_refresh(self.hass)
+            handler = register.call_args.args[3]
+            await handler(types.SimpleNamespace(data={'entity_id': row.entity_id, 'request_id': 'synthetic-temperature-request'}))
+            self.coordinator.async_begin_command_polling.assert_called_once()
+            window = self.hass.data[module._WINDOWS]['paired']
+            self.assertIs(window.coordinator, self.coordinator)
+            self.assertIn('synthetic-temperature-request', window.requests)
+            row.entity_id = 'sensor.synthetic_temperature'
+            with self.assertRaises(HomeAssistantError):
+                await handler(types.SimpleNamespace(data={'entity_id': row.entity_id}))
+            self.assertIs(self.hass.data['ocean_pulse']['paired'], self.coordinator)

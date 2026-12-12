@@ -8,7 +8,7 @@ The development card and editor have distinct custom-element names (`ocean-contr
 
 1. Keep your production Ocean Pulse installation installed and paired.
 2. Add `https://github.com/jdebardi/homeassistant-ocean_pulse` as a custom **Integration** repository in HACS/Marketplace, or use its existing development repository entry.
-3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.5.0b1**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
+3. Enable prereleases. Under **Menu → Install another version → Version**, choose **v1.5.1b1**, named Ocean Dash Dev. It must contain `ocean_control_centre`, not `ocean_pulse`. Do not install an integrated-production release into this separate development entry.
 4. Install/update and restart Home Assistant. If this is a new development setup, add **Ocean Dash Dev** under **Settings → Devices & services → Add integration** and confirm its empty form.
 5. Refresh the browser and open **ocean-dash-dev** in the sidebar. The live development card is preinstalled. Choose the existing vehicle, adjust appearance/driving position and use the cog to edit settings.
 
@@ -26,7 +26,7 @@ All command controls spin and wait up to 150 seconds for reported feedback. A te
 
 ## Development and release maintenance
 
-`main` tracks the integrated production package. The current dashboard changes are also maintained on `feature/comfort-controls-trip-memory`. This branch is the retained parallel-install package. Carry frontend fixes into this branch while preserving its separate resource, integration and custom-element identities. Do not merge the development wrapper into the upstream production integration.
+`main` tracks the integrated production package. The current dashboard changes are also maintained on `feature/climate-controls-ha-units`. This branch is the retained parallel-install package. Carry frontend fixes into this branch while preserving its separate resource, integration and custom-element identities. Do not merge the development wrapper into the upstream production integration.
 
 The Actions workflow validates HACS/Hassfest, tests and browser behaviour, then publishes explicitly requested `[prerelease]` commits on this branch. Bump the development manifest version for a new test release; do not move existing tags. Packages contain the wrapper only, never the production backend or pairing data.
 
@@ -41,6 +41,16 @@ npm run test:browser
 
 The preview is synthetic and cannot send real commands. Preserve [NOTICE](NOTICE), [LICENSE](LICENSE) and bundled model/renderer licences.
 
-## v1.5.0b1 test scope
+## v1.5.1b1 test scope
 
-Includes remembered Climate Duration, all four seat heat controls (Off → High → Medium → Low → Off), grouped climate/heating and vehicle access controls, consistent pending feedback, live defrost alignment, and model v3.1.0 with seven window animation bindings ready for future status entities. It contains only the independent dashboard wrapper. Production sensors and pairing are untouched; the sensor-level trip restoration fix requires an update to the production integration and is not part of this parallel dashboard package.
+Use production **Ocean Pulse 1.5.0 or later** for the new climate controls. This dashboard wrapper uses the existing paired production entities; it does not install or update the production backend.
+
+- Full-size seat icons open direct Off/Low/Medium/High choices in quick access and all four cabin seats. Lit waves show reported heat, and both views share pending feedback.
+- One climate status/control tile in both locations: when off, choose a run time; when on, tap to stop. The last duration is offered first. The tile keeps its shape through pending states.
+- Interactive A/C, Auto, Sync, recirculation, max defrost and centred steering-wheel heating, plus a fan icon with directly selectable speeds.
+- Matching Climate setpoint layouts, with a compact shared Set action between them. Passenger adjustment remains hidden while read-only. Returning to the reported value removes Set, and editing never moves the surrounding cabin controls.
+- Aligned icon/description/state rows, readable menu headings and 16px picker text.
+- Journey distance, speed and efficiency consistently follow HA's configured distance system and number language; saved Last known readings remain identified.
+- Bundled model v3.1.0 and the independent command-refresh guard are preserved, including refresh support for number entities.
+
+This package contains only the independent dashboard wrapper. Production sensors, pairing and credentials remain in the production integration. Its trip-restoration/authentication fix requires the production integration update; it is not shipped by this wrapper. The preview and automated validation use synthetic data; real HA/car acceptance is for your test install.

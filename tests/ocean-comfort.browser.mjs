@@ -104,11 +104,22 @@ try {
     ];
     for (const control of controls) {
       const button = card.locator(control.selector);
-      await button.click();
-      assert.equal(await button.getAttribute("aria-busy"), "true");
+      const feedback =
+        control.key === "cabin_climate"
+          ? card.locator(".quick-controls .climate-toggle")
+          : control.key.startsWith("seat_heat_")
+            ? button.locator("xpath=ancestor::label")
+            : button;
+      if (
+        control.key.startsWith("seat_heat_") ||
+        control.key === "cabin_climate"
+      )
+        await button.selectOption(control.after);
+      else await button.click();
+      assert.equal(await feedback.getAttribute("aria-busy"), "true");
       assert.equal(await button.isDisabled(), true);
       assert.equal(
-        await button
+        await feedback
           .locator(".action-icon")
           .evaluate((el) => getComputedStyle(el).animationName),
         "ocean-lock-wait",
@@ -129,7 +140,7 @@ try {
         c.hass = c._hass;
       }, control);
       assert.equal(
-        await button.getAttribute("aria-busy"),
+        await feedback.getAttribute("aria-busy"),
         "true",
         "Optimistic changes cannot confirm a command",
       );
@@ -153,7 +164,7 @@ try {
           };
         c.hass = c._hass;
       }, control);
-      assert.equal(await button.getAttribute("aria-busy"), null);
+      assert.equal(await feedback.getAttribute("aria-busy"), null);
       assert.equal(await button.isDisabled(), false);
     }
     const calls = await page.evaluate(() => window.comfortCalls);
@@ -193,8 +204,11 @@ try {
       c.render();
     });
     const seat = card.locator('[data-control="driver-seat"]');
-    await seat.click();
-    assert.equal(await seat.getAttribute("aria-busy"), "true");
+    await seat.selectOption("High");
+    assert.equal(
+      await seat.locator("xpath=ancestor::label").getAttribute("aria-busy"),
+      "true",
+    );
     const request = await page.evaluate(
       () => window.comfortCalls.at(-1)[2].request_id,
     );
@@ -204,7 +218,10 @@ try {
       c._hass.states["select.synthetic_seat_heat_driver"].state = "High";
       c.hass = c._hass;
     });
-    assert.equal(await seat.getAttribute("aria-busy"), "true");
+    assert.equal(
+      await seat.locator("xpath=ancestor::label").getAttribute("aria-busy"),
+      "true",
+    );
     await page.evaluate(
       (request) =>
         window.devFeedbackListener({
@@ -216,7 +233,10 @@ try {
         }),
       request,
     );
-    assert.equal(await seat.getAttribute("aria-busy"), "true");
+    assert.equal(
+      await seat.locator("xpath=ancestor::label").getAttribute("aria-busy"),
+      "true",
+    );
     await page.evaluate(
       (request) =>
         window.devFeedbackListener({
@@ -228,8 +248,17 @@ try {
         }),
       request,
     );
-    assert.equal(await seat.getAttribute("aria-busy"), null);
-    assert.equal(await seat.locator(".heat-wave.is-lit").count(), 3);
+    assert.equal(
+      await seat.locator("xpath=ancestor::label").getAttribute("aria-busy"),
+      null,
+    );
+    assert.equal(
+      await seat
+        .locator("xpath=ancestor::label")
+        .locator(".heat-wave.is-lit")
+        .count(),
+      3,
+    );
     // Live readouts are buttons, unlike the demo's divs. Both must fill and centre.
     for (const selector of [".windscreen-readout", ".rear-window-readout"]) {
       const geometry = await card.locator(selector).evaluate((wrapper) => {

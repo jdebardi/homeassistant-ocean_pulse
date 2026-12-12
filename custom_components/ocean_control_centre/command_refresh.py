@@ -107,7 +107,7 @@ async def async_register_command_refresh(hass: Any) -> None:
     windows = hass.data.setdefault(_WINDOWS, {})
     async def handle(call: Any) -> None:
         row = er.async_get(hass).async_get(call.data["entity_id"])
-        if row is None or row.platform != "ocean_pulse" or row.entity_id.split(".")[0] not in ("button", "switch", "lock", "select"):
+        if row is None or row.platform != "ocean_pulse" or row.entity_id.split(".")[0] not in ("button", "switch", "lock", "select", "number"):
             raise HomeAssistantError("Choose an existing Ocean Pulse command entity")
         coordinator = hass.data.get("ocean_pulse", {}).get(row.config_entry_id)
         if coordinator is None:
